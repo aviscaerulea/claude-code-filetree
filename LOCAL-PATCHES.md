@@ -25,13 +25,16 @@
 
 | 要件 | ファイル | 箇所 |
 | --- | --- | --- |
-| R1 | `hooks/register.tsx` | `editorHost` の win32 の判定、起動時の `inHerdr` の判定 |
+| R1 | `hooks/editor.ts` | `editorHost` の win32 の判定 |
+| R1 | `hooks/register.tsx` | 起動時の `machine.inHerdr` の判定 |
 | R2, R3, R4 | `hooks/open.ts` | `herdrOpenCommand` の `windows` 引数 |
-| R2 | `hooks/register.tsx` | `openInHerdr` から `herdrOpenCommand` へ `windows` を渡す |
-| R5 | `hooks/register.tsx` | `diffFile` の `git rev-parse --show-toplevel` の判定 |
-| R6, R7, R8 | `hooks/register.tsx` | `diffFile` の herdr の分岐と、`hunkSessions`、`addToHunk`、`rememberHunk` |
-| R9 | `hooks/register.tsx` | `session.start` のツリーを開く処理の直後で `follow` を切る箇所 |
-| R10 | `hooks/register.tsx` | `ignorePaths` の設定の読み込み、`pathIgnored`、`isIgnored`、`list` の絞り込み、`pruneArgs` の `-path` |
+| R2 | `hooks/editor.ts` | `openInHerdr` から `herdrOpenCommand` へ `windows` を渡す |
+| R5 | `hooks/preview.ts` | `diffFile` の `git rev-parse --show-toplevel` の判定 |
+| R6, R7, R8 | `hooks/preview.ts` | `diffFile` の herdr の分岐と、`hunkSessions`、`addToHunk`、`rememberHunk` |
+| R9 | `hooks/register.tsx` | `session.start` のツリーを開く処理の直後で `tree.follow` を切る箇所 |
+| R10 | `hooks/state.ts` | `settings.ignorePaths` の型と初期値 |
+| R10 | `hooks/options.ts` | `ignorePaths` の設定の読み込み |
+| R10 | `hooks/listing.ts` | `pathIgnored`、`isIgnored`、`list` の絞り込み、`pruneArgs` の `-path` |
 | R10 | `tests/surfaces.test.tsx` | 「an ignore entry with a slash hides the contents of a folder under the root but keeps the folder」 |
 
 次の上流のテストは、改修の結果として失敗するが、想定どおりの失敗として扱う。
