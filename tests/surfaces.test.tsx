@@ -2690,6 +2690,29 @@ test('the ignore setting leaves a name out of the listing, the change scan and t
   await ui.unmount()
 })
 
+// ローカル改修（R10）
+test('an ignore entry with a slash hides the contents of a folder under the root but keeps the folder', { timeoutMs: 20_000, options: { ignore: 'temp/*' } }, async ($, on) => {
+  const ran: Ran = []
+  const root = '/home/k/proj'
+  const w: World = { os: 'linux', env: { HOME: '/home/k' }, cwd: root, top: '', dirs: { [root]: [['a.ts', 'file'], ['temp', 'dir'], ['sub', 'dir']], [`${root}/temp`]: [['scratch1.ts', 'file']], [`${root}/sub`]: [['temp', 'dir']], [`${root}/sub/temp`]: [['keep2.ts', 'file']] }, status: '', numstat: '', find: `${root}/a.ts\0${root}/temp/scratch1.ts\0${root}/sub/temp/keep2.ts\0` }
+  const clock = world(on, w, ran)
+  await $.session.start({ cwd: root, surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ plugin: 'filetree', surface: 'terminal', component: 'Pane', requestId: 'filetree', props: paneProps(60) })
+  await clock.settle()
+  expect(await texts(ui)).toContain(`"id":"${root}/temp"`)
+  await $.tool.call({ tool: 'Bash', command: 'touch a.ts' })
+  await clock.settle()
+  expect(ran.find(a => a[0] === 'find')).toContain(`${root}/temp/*`)
+  await ui.input({ key: 'q', text: 'scratch1', kind: 'change' })
+  await clock.settle()
+  expect(await texts(ui)).not.toContain(`"id":"${root}/temp/scratch1.ts"`)
+  await ui.input({ key: 'q', text: 'keep2', kind: 'change' })
+  await clock.settle()
+  expect(await texts(ui)).toContain(`"id":"${root}/sub/temp/keep2.ts"`)
+  await ui.unmount()
+})
+
 const cached = (n: number) => Array.from({ length: n }, (_, i) => `.cache/k${String(i).padStart(3, '0')}.ts`)
 
 test('the ignore setting keeps ignored tracked files out of the git search index before the hit cap', { timeoutMs: 20_000, options: { ignore: '.cache' } }, async ($, on) => {

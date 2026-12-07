@@ -231,6 +231,7 @@ let reloadSpin = 0
 let hintUntil = 0
 let focusOnOpen = true
 let ignoreNames: string[] = []
+let ignorePaths: string[][] = [] // ローカル改修（R10）
 let searchGap = true
 let sortHeader = true
 let longFile = 500
@@ -405,7 +406,8 @@ async function list($: EngineInterface, dir: string): Promise<FileNode[] | null>
       }),
     )
     unreadable.delete(dir)
-    return toNodes(dir, resolved.filter(e => !ignoreNames.includes(e.name)))
+    const root = ignorePaths.length ? (await get($)).root : '' // ローカル改修（R10）
+    return toNodes(dir, resolved.filter(e => !ignoreNames.includes(e.name) && !(root && pathIgnored(root, join(dir, e.name)))))
   } catch (err) {
     if (!(await exists($, dir))) return []
     if (!unreadable.has(dir)) {
@@ -619,7 +621,14 @@ async function revealPaths($: EngineInterface, paths: string[]): Promise<void> {
 }
 
 function isIgnored(root: string, path: string): boolean {
-  return ignoreNames.length > 0 && relative(root, path).split('/').some(name => ignoreNames.includes(name))
+  return (ignoreNames.length > 0 && relative(root, path).split('/').some(name => ignoreNames.includes(name))) || pathIgnored(root, path)
+}
+
+// ローカル改修：「/」を含む Ignore の項目はルートからの相対パスとし、一致したパスと配下を隠す（R10）
+// 「*」は 1 階層の任意の名前に一致し、`temp/*` は temp 自体を残して中身だけを隠す
+function pathIgnored(root: string, path: string): boolean {
+  const segs = relative(root, path).split('/')
+  return ignorePaths.some(p => p.length <= segs.length && p.every((s, i) => s === '*' || s === segs[i]))
 }
 
 function globLiteral(name: string): string {
@@ -628,7 +637,8 @@ function globLiteral(name: string): string {
 
 function pruneArgs(root: string, ignored: string[] = []): string[] {
   const names = [...PRUNE, ...(broad(root) ? HOME_PRUNE : []), ...ignoreNames.map(globLiteral)]
-  return ['(', ...names.flatMap((name, i) => (i === 0 ? ['-name', name] : ['-o', '-name', name])), ...ignored.flatMap(p => ['-o', '-path', p]), ')', '-prune', '-o']
+  const paths = ignorePaths.map(p => [globLiteral(root), ...p.map(s => (s === '*' ? s : globLiteral(s)))].join('/')) // ローカル改修（R10）
+  return ['(', ...names.flatMap((name, i) => (i === 0 ? ['-name', name] : ['-o', '-name', name])), ...[...ignored, ...paths].flatMap(p => ['-o', '-path', p]), ')', '-prune', '-o']
 }
 
 async function newer($: EngineInterface, paths: string[], sinceMs: number): Promise<string[]> {
@@ -3294,6 +3304,8 @@ export const register: Register = (on, options) => {
   showRemote = options?.remote === 'on'
   focusOnOpen = options?.focus !== 'off'
   ignoreNames = typeof options?.ignore === 'string' ? options.ignore.split(/[\s,]+/).filter(Boolean) : []
+  ignorePaths = ignoreNames.filter(n => n.includes('/')).map(n => n.split('/').filter(Boolean)) // ローカル改修（R10）
+  ignoreNames = ignoreNames.filter(n => !n.includes('/'))
   searchGap = options?.spacing !== 'off'
   sortHeader = options?.headers !== 'off'
   longFile = options?.long === 'off' ? 0 : typeof options?.long === 'string' && /^\d+$/.test(options.long.trim()) ? Number(options.long.trim()) : 500
@@ -3352,6 +3364,7 @@ export const register: Register = (on, options) => {
       await setActivities($, cur => cur.map(a => (a.state === 'running' ? { ...a, state: 'failed', label: `${a.kind} interrupted` } : a)))
       const cwd = await cwdOf($)
       const shown = !t.root || t.nodes.length === 0 || (follow && t.root !== cwd) ? reset($, cwd, false, ready) : ready.then(() => (noDock ? undefined : $.ui.open({ id: PANE, title: `Files: ${t.root.split('/').pop() || t.root}` })))
+      follow = false // ローカル改修：開始時のフォルダにツリーを固定する（R9）
       await ready
       ageTick?.cancel()
       ageTick = showAge ? $.clock.every(AGE_TICK_MS, () => $.ui.invalidate('ui.render')) : null
