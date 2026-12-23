@@ -112,8 +112,9 @@ export const register: Register = (on, options) => {
     settings.noDock = false
     const arg = given === 'open' ? '' : given
     const cwd = await cwdOf($)
-    tree.follow = !arg
-    const root = arg ? resolve(cwd, arg, machine.home) : cwd
+    // ローカル改修：引数なしで開き直しても cwd へ移らず、今のルートに留まる（R9）
+    tree.follow = false
+    const root = arg ? resolve(cwd, arg, machine.home) : (await get($)).root || cwd
     await reset($, root, settings.focusOnOpen || given !== '' || mine?.isPlaced === true)
     return { text: `File tree on ${shortPath(root)}${tree.follow ? ' (moves with the cwd)' : ''}.` }
   })
