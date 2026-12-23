@@ -34,7 +34,7 @@ export function readOptions(options: PluginOptions): void {
   settings.showRemote = options?.remote === 'on'
   settings.focusOnOpen = options?.focus !== 'off'
   settings.ignoreNames = typeof options?.ignore === 'string' ? options.ignore.split(/[\s,]+/).filter(Boolean) : []
-  settings.ignorePaths = settings.ignoreNames.filter(n => n.includes('/')).map(n => n.split('/').filter(Boolean)) // ローカル改修（R10）
+  settings.ignorePaths = settings.ignoreNames.filter(n => n.includes('/')).map(n => n.split('/').filter(Boolean)).filter(p => p.length > 0) // ローカル改修（R10）
   settings.ignoreNames = settings.ignoreNames.filter(n => !n.includes('/'))
   settings.searchGap = options?.spacing !== 'off'
   settings.sortHeader = options?.headers !== 'off'

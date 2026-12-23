@@ -148,7 +148,7 @@ export async function diffFile($: EngineInterface, path: string): Promise<void> 
       const hunk = isHunkCommand(settings.diffWithSetting)
       if (hunk && (await addToHunk($, top, repoRelative(top, path), isDir))) return
       const before = hunk ? new Set((await hunkSessionList($)).map(s => s.sessionId)) : new Set<string>()
-      await openInHerdr($, settings.diffWithSetting, path)
+      await openInHerdr($, settings.diffWithSetting, path, undefined, top)
       if (hunk) void rememberHunk($, top, before)
       return
     }

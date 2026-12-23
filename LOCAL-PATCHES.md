@@ -17,7 +17,8 @@
 | R8 | filetree は、自分で開いていない hunk のセッション（hunk-watch などのリポジトリ全体の表示）を変更しない |
 | R9 | セッション開始時にツリーを開いた後、Bash の cd などで cwd が変わっても、filetree はツリーのルートを開いたフォルダのまま保つ |
 | R9a | 引数なしの `/filetree` でツリーを開き直したとき、filetree は cwd へ移らずに、閉じる前のルートでツリーを開く |
-| R10 | Ignore に `/` を含む項目（例：`temp/*`）がある構成では、filetree はツリーのルートからの相対パスがその項目に一致するファイルとフォルダを、配下も含めてツリー、検索、変更の検出から外す（`*` は 1 階層の任意の名前に一致する） |
+| R10 | Ignore に `/` を含む項目（例：`temp/*`）がある構成では、filetree はツリーのルートからの相対パスがその項目に一致するファイルとフォルダを、配下も含めてツリー、検索、変更の検出から外す（`*` は 1 階層の任意の名前に一致し、`/` だけの項目は無視する） |
+| R11 | Diff with の外部コマンドを herdr のペインで起動するとき、filetree は対象が属するリポジトリのルートを作業フォルダにする |
 
 ## 実装の場所
 
@@ -38,6 +39,10 @@
 | R10 | `hooks/options.ts` | `ignorePaths` の設定の読み込み |
 | R10 | `hooks/listing.ts` | `pathIgnored`、`isIgnored`、`list` の絞り込み、`pruneArgs` の `-path` |
 | R10 | `tests/surfaces.test.tsx` | 「an ignore entry with a slash hides the contents of a folder under the root but keeps the folder」 |
+| R10 | `tests/surfaces.test.tsx` | 「an ignore entry of only a slash hides nothing」 |
+| R11 | `hooks/open.ts`、`hooks/editor.ts` | `herdrOpenCommand` と `openInHerdr` の `cwd` 引数 |
+| R11 | `hooks/preview.ts` | `diffFile` から `openInHerdr` へリポジトリのルートを渡す |
+| R11 | `tests/surfaces.test.tsx` | 「d on the folder of a repository root starts the diff command inside that repository」 |
 
 次の上流のテストは、改修の結果として失敗するが、想定どおりの失敗として扱う。
 
@@ -64,7 +69,7 @@
    - `claude plugin test .`：失敗が上記の 4 件だけであることを確かめる
    - `aubx --package typescript@5 tsc --noEmit -p tsconfig.json`：終了コードが 0 であることを確かめる
    - Claude Code で `/reload-plugins` を実行する
-   - R1〜R10（R9a を含む）を画面で確かめる
+   - R1〜R11（R9a を含む）を画面で確かめる
 6. フォークへ送る：`git push origin windows-herdr`
 
 マージで取り込むので、force push は要らない。

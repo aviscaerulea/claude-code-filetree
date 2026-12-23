@@ -2639,6 +2639,33 @@ test('an ignore entry with a slash hides the contents of a folder under the root
   await ui.unmount()
 })
 
+test('an ignore entry of only a slash hides nothing', { timeoutMs: 20_000, options: { ignore: '/' } }, async ($, on) => {
+  const root = '/home/k/proj'
+  const clock = world(on, { os: 'linux', env: { HOME: '/home/k' }, cwd: root, top: '', dirs: { [root]: [['a.ts', 'file']] }, status: '', numstat: '' }, [])
+  await $.session.start({ cwd: root, surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ plugin: 'filetree', surface: 'terminal', component: 'Pane', requestId: 'filetree', props: paneProps(60) })
+  await clock.settle()
+  expect(await texts(ui)).toContain(`"id":"${root}/a.ts"`)
+  await ui.unmount()
+})
+
+test('d on the folder of a repository root starts the diff command inside that repository', { timeoutMs: 20_000, options: { diff: 'delta-view' } }, async ($, on) => {
+  const ran: Ran = []
+  const root = '/home/k/work'
+  const repo = `${root}/repo`
+  const clock = world(on, { os: 'linux', env: { HOME: '/home/k', HERDR_ENV: '1' }, cwd: root, top: '', tops: { [repo]: repo }, dirs: { [root]: [['repo', 'dir']], [repo]: [['a.ts', 'file']] }, status: '', numstat: '', stdout: { 'herdr pane split': HERDR_SPLIT } }, ran)
+  await $.session.start({ cwd: root, surface: 'terminal', isInteractive: true })
+  await clock.settle()
+  const ui = await $.ui.mount({ plugin: 'filetree', surface: 'terminal', component: 'Pane', requestId: 'filetree', props: paneProps(60) })
+  await ui.post({ key: 'end' }, { in: 'rows' })
+  await ui.post({ key: 'd' }, { in: 'rows' })
+  await clock.settle()
+  const split = ran.find(a => a[0] === 'herdr' && a[2] === 'split') ?? []
+  expect(split[split.indexOf('--cwd') + 1]).toBe(repo)
+  await ui.unmount()
+})
+
 const cached = (n: number) => Array.from({ length: n }, (_, i) => `.cache/k${String(i).padStart(3, '0')}.ts`)
 
 test('the ignore setting keeps ignored tracked files out of the git search index before the hit cap', { timeoutMs: 20_000, options: { ignore: '.cache' } }, async ($, on) => {
